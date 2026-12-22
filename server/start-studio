@@ -1,0 +1,2 @@
+#!/data/data/com.termux/files/usr/bin/bash
+nohup setsid proot-distro login debian -- bash -lc 'cd ~/PocketStudio && exec python3 bridge.py' </dev/null >"$HOME/studio.log" 2>&1 &

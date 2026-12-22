@@ -1,0 +1,1 @@
+{"type":"object","additionalProperties":false,"properties":{"message":{"type":"string"},"java":{"type":"string"}},"required":["message","java"]}
