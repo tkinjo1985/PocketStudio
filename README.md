@@ -1,31 +1,37 @@
 # Pocket Studio
 
-Android スマホで「タップすると数字が増えるカウンターを作って」と依頼し、生成したアプリを同じスマホでビルドして試せる開発ツールです。
+**English** · [日本語](README_jp.md)
 
-**実験版 · Android 9 以上 · MIT**　初期導入には Linux または WSL の PC を使います。導入後はスマホとインターネット接続で利用できます。
+Build Android apps by chatting with Codex on your phone. Ask for a counter that increments with each tap, then build, install, and try it on the same device.
 
-## 使い方
+**Experimental · Android 9+ · MIT**
+Initial setup requires a PC running Linux or WSL. After setup, you only need your phone and an internet connection.
 
-1. 「＋ 新規」でアプリ名を決め、専用チャットに作りたいものを入力します。
-2. ビルドに成功したら「インストール」をタップし、Android のパッケージインストーラで内容を確認します。
-3. 「開く」で動作を試し、同じチャットで「リセットボタンを追加して」などと依頼します。
+## Using Pocket Studio
 
-アプリごとに会話、Codex セッション、パッケージ名、コード、署名済み APK を保存します。「履歴」から過去の APK を選べます。Android の制限で古い版を上書きできない場合があります。
+The interface and Codex replies are currently in Japanese.
 
-一覧の項目を左にスワイプして削除すると、プロジェクトを Debian の `~/PocketStudio/trash/` に退避します。インストール済みのアプリは残ります。
+1. Tap **＋ 新規** (New), name your app, and describe what you want in its chat.
+2. When the build succeeds, tap **インストール** (Install) and review the Android package installer prompt.
+3. Tap **開く** (Open) to try the app. Return to the same chat to request changes such as “Add a reset button.”
 
-## 仕組みと制約
+Each app has its own chat, Codex session, package name, source code, and signed APKs. Tap **履歴** (History) to select a previous build. Android may prevent you from installing an older version over a newer one.
 
-- Kotlin の UI が端末内の HTTPS サーバー（`127.0.0.1:18762`）に接続します。Termux の Debian 上で Python が Codex CLI を呼び出し、Java ソースを受け取ります。
-- 生成対象は Java 8 の Activity 1つです。API 16 のコンパイル用スタブ、固定のマニフェスト、追加権限なしで、外部ライブラリや複数画面には対応していません。
-- Debian で javac、D8、aapt、zipalign、apksigner を実行します。複数の依頼は順に処理します。
-- 開発時の動作確認環境は Android 14、ARM64、Termux、Debian 13、Codex CLI 0.179.0 です。端末やバージョンによって動かない場合があります。OpenAI 公式アプリではありません。
+Swipe left on an app in the list and confirm deletion to move its project to `~/PocketStudio/trash/` in Debian. The installed app stays on your phone.
 
-## 初期設定
+## How it works
 
-### 1. スマホ
+- The Kotlin app connects to an HTTPS server on the phone at `127.0.0.1:18762`. A Python service running in Debian under Termux calls Codex CLI to generate Java source code.
+- Each generated app has a single Java 8 Activity, a fixed manifest, and no additional permissions. It compiles against Android API 16 stubs. External libraries and multiple screens are currently unsupported.
+- Debian runs javac, D8, aapt, zipalign, and apksigner. Requests run one at a time.
 
-[Termux](https://github.com/termux/termux-app) と [proot-distro](https://github.com/termux/proot-distro) を用意します。既存の Debian がある場合はインストールを省略してください。
+Tested on Android 14 (ARM64) with Termux, Debian 13, and Codex CLI 0.179.0. Other devices and versions may behave differently. Pocket Studio is an independent project with no official affiliation with OpenAI.
+
+## Setup
+
+### 1. Prepare your phone
+
+Install [Termux](https://github.com/termux/termux-app) and use [proot-distro](https://github.com/termux/proot-distro) to set up Debian. Skip the Debian installation command if you already have it installed.
 
 ```sh
 # Termux
@@ -40,20 +46,20 @@ apt update
 apt install python3 curl ca-certificates openssl openjdk-21-jdk-headless aapt zipalign apksigner
 ```
 
-Debian に [Codex CLI](https://github.com/openai/codex) を導入し、ログインしてください。`codex login status` と `codex exec --help` が通ることを確認します。CLI の導入と認証はこのリポジトリに含まれません。
+Install [Codex CLI](https://github.com/openai/codex) in Debian and sign in. Check that `codex login status` and `codex exec --help` work. You need to install and authenticate the CLI separately.
 
-### 2. PC とスマホを接続
+### 2. Connect your PC to the phone
 
-Linux / WSL に JDK 17、Android SDK（Platform 35、Build Tools 34.0.0 と 35.0.0、Platform Tools）、OpenSSH、OpenSSL を用意し、`JAVA_HOME` と `ANDROID_HOME` を設定します。USB デバッグを許可し、`adb devices` で対象の端末を確認します。
+On Linux or WSL, install JDK 17, the Android SDK (Platform 35, Build Tools 34.0.0 and 35.0.0, and Platform Tools), OpenSSH, and OpenSSL. Set `JAVA_HOME` and `ANDROID_HOME`. Enable USB debugging on your phone and check that it appears in `adb devices`.
 
-次の例は Termux の `~/.ssh/authorized_keys` に PC の公開鍵を登録済みであることが前提です。Termux で `whoami` の出力を確認し、以下を実行します。
+The following example assumes you have added your PC’s SSH public key to `~/.ssh/authorized_keys` in Termux. Run `whoami` in Termux to find your username, then start the SSH server in the Termux shell.
 
 ```sh
 # Termux
 sshd -p 8022 -o ListenAddress=127.0.0.1 -o PasswordAuthentication=no -o AuthenticationMethods=publickey
 ```
 
-PC で `adb forward tcp:18022 tcp:8022` を実行します。PC の `~/.ssh/config` に次のように設定します。ユーザー名と鍵のパスは自分のものに置き換えてください。
+On your PC, run `adb forward tcp:18022 tcp:8022`. Add the following entry to `~/.ssh/config` on your PC, substituting your Termux username and private key path.
 
 ```sshconfig
 Host phone-termux
@@ -64,9 +70,9 @@ Host phone-termux
     IdentitiesOnly yes
 ```
 
-`ssh phone-termux` が Termux のシェルに接続し、`proot-distro login debian -- bash -lc 'codex login status'` が成功することを確認します。
+Check that `ssh phone-termux` opens a Termux shell. From that shell, run `proot-distro login debian -- bash -lc 'codex login status'` to verify that Debian can access your Codex login.
 
-### 3. 配置と起動
+### 3. Deploy and start Pocket Studio
 
 ```sh
 # PC
@@ -76,20 +82,20 @@ cd PocketStudio
 ssh phone-termux '~/start-studio'
 ```
 
-初回はアプリを開いた直後に未接続と表示されることがあります。サーバー起動後に自動で再接続します。スマホ再起動後は Termux で `~/start-studio` を実行してください。起動ログは Termux の `~/studio.log` です。
+The app may briefly show a connection error on first launch. It reconnects automatically once the server starts. After rebooting your phone, run `~/start-studio` in Termux. Check `~/studio.log` in Termux for startup errors.
 
-- `--setup` は Debian の `~/PocketStudio/` にサーバーを配置し、必要な JAR を取得して SHA-256 を確認します。鍵とトークンは初回に生成します。既存のサーバーファイルと Termux の `~/start-studio` は更新されます。
-- UI だけの更新には `./deploy.sh phone-termux` を使います。端末専用の公開証明書を取り込んだ後は `./gradlew assembleDebug` でもビルドできます。
-- デバッグ版専用です。ADB の run-as で接続トークンをアプリの内部領域に配置するため、APK 単体では利用できません。
+- `--setup` installs the server in `~/PocketStudio/` in Debian, downloads the required JARs, and verifies their SHA-256 checksums. It generates keys and a token on first use. Running it again updates the server files and the Termux launcher at `~/start-studio`.
+- To update only the Android UI, run `./deploy.sh phone-termux`. Once the script has copied your device’s public certificate, you can also build the UI with `./gradlew assembleDebug`.
+- Only debug builds are supported. Deployment uses ADB’s `run-as` to place the connection token in the app’s private storage. Installing the APK alone is insufficient.
 
-## プライバシーと安全性
+## Privacy and security
 
-入力内容、アプリ名、直近の会話、現在の Java ソースは Codex に送信されます。利用には対応するアカウントが必要で、利用条件や料金は契約に従います。秘密情報を入力しないでください。
+Pocket Studio sends your prompt, app name, recent conversation, and current Java source to Codex. You need an account with Codex access. Your account’s terms and pricing apply. Keep secrets out of prompts and source code.
 
-生成されたコードは信頼できるとは限りません。インストール前に Debian の `~/PocketStudio/projects/<ID>/` で該当バージョンの Java ファイルを確認してください。生成アプリの署名鍵は全プロジェクトで共通です。
+Review generated code before installing it. You can find the Java file for each build in `~/PocketStudio/projects/<ID>/` in Debian. All generated apps share one signing key.
 
-`token`、`key.pem`、`studio.jks`、`signpass`、Codex 認証情報、会話履歴は公開しないでください。署名鍵とパスワードを紛失すると、既存アプリを上書き更新できません。チャットの削除は完全消去ではありません。
+Keep `token`, `key.pem`, `studio.jks`, `signpass`, Codex credentials, and chat history private. Losing the signing key or password prevents you from updating installed apps in place. Deleting a chat moves it to the trash and leaves its data on the device.
 
-## ライセンス
+## License
 
-Pocket Studio のコードは [MIT License](LICENSE) で公開しています。Gradle Wrapper、Android SDK、Codex CLI などの外部ツールには各提供元のライセンスや利用条件が適用されます。
+Pocket Studio is available under the [MIT License](LICENSE). External tools, including the Gradle Wrapper, Android SDK, and Codex CLI, are subject to their respective licenses and terms.
